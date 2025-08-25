@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Controle de Serviço</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 4px;
+            background: #e74c3c;
+            border-radius: 2px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .controls {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .controls-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #27ae60, #229954);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: white;
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, #17a2b8, #138496);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .filename-input {
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            min-width: 200px;
+            transition: border-color 0.3s ease;
+        }
+
+        .filename-input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .unit-section {
+            margin: 30px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .unit-header {
+            padding: 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 1.3em;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .unit-header.rocam { background: linear-gradient(135deg, #dc3545, #c82333); }
+        .unit-header.seg-rocam { background: linear-gradient(135deg, #6c757d, #5a6268); }
+        .unit-header.forca-tatica { background: linear-gradient(135deg, #007bff, #0056b3); }
+        .unit-header.seg-forca-tatica { background: linear-gradient(135deg, #17a2b8, #138496); }
+        .unit-header.cpamb { background: linear-gradient(135deg, #28a745, #1e7e34); }
+        .unit-header.bptran { background: linear-gradient(135deg, #ffc107, #e0a800); }
+        .unit-header.batalhao-guarda { background: linear-gradient(135deg, #fd7e14, #e55a00); }
+        .unit-header.ronda-maria { background: linear-gradient(135deg, #6f42c1, #59359a); }
+        .unit-header.seg-cpe { background: linear-gradient(135deg, #343a40, #1d2124); }
+
+        .unit-title-editable {
+            background: transparent;
+            border: 1px solid transparent;
+            color: white;
+            font-weight: bold;
+            font-size: 1.3em;
+            padding: 5px;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+            width: auto; /* Adjust width based on content */
+        }
+
+        .unit-title-editable:focus {
+            outline: none;
+            border-color: rgba(255,255,255,0.5);
+            background: rgba(0,0,0,0.2);
+        }
+
+        .table-container {
+            overflow-x: auto;
+            background: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th, td {
+            padding: 12px 8px;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+            vertical-align: top;
+        }
+
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .editable {
+            background: transparent;
+            border: 1px solid transparent;
+            padding: 8px;
+            width: 100%;
+            min-height: 36px;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+            resize: vertical;
+        }
+
+        .editable:focus {
+            outline: none;
+            border-color: #3498db;
+            background: #fff;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+
+        .delete-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .delete-btn:hover {
+            background: #c0392b;
+            transform: scale(1.05);
+        }
+
+        .add-row-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 15px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .add-row-btn:hover {
+            background: #229954;
+            transform: translateY(-1px);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            padding: 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            min-width: 120px;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #3498db;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .controls-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .btn {
+                justify-content: center;
+            }
+            
+            .stats {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+
+        .loading {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            z-index: 1000;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚔 Sistema de Controle de Serviço</h1>
+            <p>Gerenciamento Completo de Operações Policiais</p>
+        </div>
+
+        <div class="controls">
+            <div class="controls-row">
+                <input type="text" id="filename" class="filename-input" placeholder="Nome do arquivo" />
+                <button class="btn btn-success" onclick="saveData()">💾 Salvar Dados</button>
+                <button class="btn btn-primary" onclick="loadData()">📁 Carregar Dados</button>
+                <input type="file" id="fileInput" style="display: none;" accept=".json" onchange="handleFileLoad(event)" />
+            </div>
+            
+            <div class="controls-row">
+                <button class="btn btn-danger" onclick="exportToPDF()">📄 Exportar PDF</button>
+                <button class="btn btn-info" onclick="exportToExcel()">📊 Exportar Excel</button>
+                <button class="btn btn-warning" onclick="clearAllData()">🗑️ Limpar Tudo</button>
+            </div>
+        </div>
+
+        <div id="unitsContainer"></div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-number" id="totalUnits">0</div>
+                <div class="stat-label">Unidades</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="totalVehicles">0</div>
+                <div class="stat-label">Viaturas</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="totalPersonnel">0</div>
+                <div class="stat-label">Efetivo</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading" id="loading">
+        <div>Processando...</div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <script>
+        // Dados iniciais baseados no formulário
+        let serviceData = {
+            'ROCAM': [
+                { rawData: 'VTR 9223 A5 TALYSSON GABRIEL CI: 23807 9166-0093 ROCAM ROCAM 01' },
+                { rawData: 'VTR 9213 SGT ANDRE PACHECO CI: 17513 9430-5156 ROCAM ROCAM' },
+                { rawData: 'VTR 9210 SGT ADAURY SANTANA CI: 17403 9404-1009 ROCAM ROCAM 02' },
+                { rawData: 'VTR 9209 SGT EUDES MARTINS CI: 19926 9175-6379 ROCAM ROCAM 03' }
+            ],
+            'SEG ROCAM': [
+                { rawData: 'VTR 9207 SGT CHALMYS CI: 18839 8107-6177 ROCAM ROCAM 05' },
+                { rawData: 'VTR 9225 SGT BRUNO LIUIS CI: 23227 9527-8099 ROCAM ROCAM 07' },
+                { rawData: 'VTR 9206 ASPIRANTE GONÇALVES CI: 24696 8202-2206 ROCAM ROCAM 04' },
+                { rawData: 'VTR 9222 SGT ALAISON CI: 23177 9608-8637 ROCAM ROCAM 06' }
+            ],
+            'FORÇA TÁTICA': [
+                { rawData: 'VTR 7003 A5 ELSON JUNIOR CI: 23727 9318-0518 FORÇA TÁTICA FORÇA COMANDO' },
+                { rawData: 'VTR 7017 SGT CARLOS MAURICIO CI: 19638 8140-2966 FORÇA TÁTICA FORCA 01' },
+                { rawData: 'VTR 7016 CB ADERLESON CI: 20955 9274-0101 FORÇA TÁTICA FORCA 03 VTR 7015' },
+                { rawData: 'VTR 7002 SGT WILAMES SANTOS CI: 22718 9234-4699 FORÇA TÁTICA FORCA 02' },
+                { rawData: 'VTR 7009 SD JUNIOR MOURA CI: 25002 9351-3156 FORÇA TÁTICA FORCA 04 - SUL' }
+            ],
+            'SEG FORÇA TÁTICA': [
+                { rawData: 'VTR 7020 SGT AUGUSTO CI: 21129 8166-6223 FORÇA TÁTICA FORCA 05 - LESTE' },
+                { rawData: 'VTR 7006 SGT CI: 21335 9495-6137 FORÇA TÁTICA FORCA 06 - SUL' },
+                { rawData: 'VTR 7002 SGT MICAEL CI: 19391 9245-3411 FORÇA TÁTICA FORCA 07' }
+            ],
+            'CPAMB': [
+                { rawData: 'VTR 9311 SUB TENENTE SIMONE CPAMB ITAUBA' },
+                { rawData: 'VTR R46 CPAMB' },
+                { rawData: 'VTR 9310 SGT JOAO PAULO CI: 16805 SD TAYANE CI: 25276 9469227 CPAMB AM010 22016' }
+            ],
+            'BPTRAN': [
+                { rawData: 'VTR 6156 A6 JOBER GOES CI: 15017 SGT KLEBER SOUZA CI: 15733 9521-2819 BPTRAN AVE 06 BATEDORES COSME FERREIRA' }
+            ],
+            'BATALHÃO DE GUARDA': [
+                { rawData: 'VTR 6196 SD V CRISTIANO CI: 23654 A6 SERGIO PEREIRA CI: 13621 88421921 BATALHÃO DE GUARDA' },
+                { rawData: 'VTR 9910 SGT G SILVA CI: 16198 SGT EVERSON CI: 21545 9262-6967 BATALHÃO DE GUARDA' },
+                { rawData: 'VTR 6264 ST S FERNANDES CI: 14470 CB KAREN CI: 22395 SGT ALEXANDRE SANTOS CI: 18730 9267-7376 BATALHÃO DE GUARDA AUDIENCIA DE CUSTODIA' },
+                { rawData: 'VTR 6046 ST C. FRAGA CI: 15123 CB LUIS FERNANDO CI: 23498 SGT S CI: 17445 BATALHÃO DE GUARDA AUDIENCIA DE CUSTODIA' }
+            ],
+            'RONDA MARIA DA PENHA': [
+                { rawData: 'VTR 6024 SGT FABRICIO JESUS CI: 19024 SD CAROLINA MAIA CI: 25188 8842-2258 RONDA MARIA DA PENHA RONDA MARIA DA PENHA' },
+                { rawData: 'VTR 7028 SGT SANZIO CI: 19462 SD A ATAIDE CI: 25115 8412-4216 RONDA MARIA DA PENHA OESTE 19041' },
+                { rawData: 'VTR 7026 SGT MARCOS FERREIRA CI: 19361 DB EDILENA CI: 24297 9281-0791 RONDA MARIA DA PENHA AREA NORTE - SEG' }
+            ],
+            'SEG CPE': [
+                { rawData: 'RPMON 9229 SGT MARCOS FAÇANHA CI: 17329 9116-7313 RPMON APOIO NA AREA CENTRAL AO TRO HIPO' },
+                { rawData: 'RPMON 9228 SGT V ROCHA CI: 18140 9498-0196 RPMON' },
+                { rawData: 'COE 9233 SGT BALIEIRO CI: 16412 8103-5672 COE RIO PRETO DA EVA 166/CPE' },
+                { rawData: 'VTR 9236 SGT ARAUJO PIRES CI: 15730 9408-8293 CPE RIO PRETO DA EVA' },
+                { rawData: 'CHOQUE VTR 9235 SGT FRANCIJANDER CI: 16238 8124-6431 CHOQUE AEROPORTO' },
+                { rawData: 'CHOQUE VTR 7023 SGT L. FERNANDES CI: 15093 SGT V CAMPOS CI: 20174 SGT ROBERTO CI: 19957 9197-1508 CHOQUE 15364' },
+                { rawData: 'MARTE VTR 9230 SGT DIANA CI: 17737 SD DONES CI: 24939 CB FERNANDO SANTOS CI: 21451 9464-2978 MARTE' },
+                { rawData: 'CANIL VTR 9227 CAP MATEHUS ANDRADE CI: 20831 9421-9292 CANIL 21396/23559/21059/26241' },
+                { rawData: 'GRAER VTR 9231 SGT A CASTRO CI: 19814 8464-7611 GRAER 20258' },
+                { rawData: 'PPR 02 CB RAFAEL CI: 22031 8434-3565 PPR PPR 02' }
+            ]
+        };
+
+        // Mapear classes CSS para as unidades
+        const unitClassMap = {
+            'ROCAM': 'rocam',
+            'SEG ROCAM': 'seg-rocam',
+            'FORÇA TÁTICA': 'forca-tatica',
+            'SEG FORÇA TÁTICA': 'seg-forca-tatica',
+            'CPAMB': 'cpamb',
+            'BPTRAN': 'bptran',
+            'BATALHÃO DE GUARDA': 'batalhao-guarda',
+            'RONDA MARIA DA PENHA': 'ronda-maria',
+            'SEG CPE': 'seg-cpe'
+        };
+
+        // Renderizar tabelas
+        function renderTables() {
+            const container = document.getElementById('unitsContainer');
+            container.innerHTML = '';
+
+            Object.keys(serviceData).forEach(unitName => {
+                const unitDiv = document.createElement('div');
+                unitDiv.className = 'unit-section fade-in';
+                
+                const unitClass = unitClassMap[unitName] || 'default';
+                
+                unitDiv.innerHTML = `
+                    <div class="unit-header ${unitClass}">
+                        <input type="text" class="unit-title-editable" value="${getUnitIcon(unitName)} ${unitName}" 
+                               onchange="updateUnitName('${unitName}', this.value)" 
+                               onfocus="this.size = this.value.length;" onblur="this.size = 1;"
+                               size="${(getUnitIcon(unitName) + unitName).length}">
+                        <span>${serviceData[unitName].length} registros</span>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Dados da Linha</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-${unitName.replace(/\s+/g, '-')}">
+                            </tbody>
+                        </table>
+                    </div>
+                    <button class="add-row-btn" onclick="addRow('${unitName}')">➕ Adicionar Linha</button>
+                `;
+                
+                container.appendChild(unitDiv);
+                renderTableRows(unitName);
+            });
+            
+            updateStats();
+        }
+
+        function getUnitIcon(unitName) {
+            const icons = {
+                'ROCAM': '🏍️',
+                'SEG ROCAM': '🏍️',
+                'FORÇA TÁTICA': '🚁',
+                'SEG FORÇA TÁTICA': '🚁',
+                'CPAMB': '🌲',
+                'BPTRAN': '🚦',
+                'BATALHÃO DE GUARDA': '🛡️',
+                'RONDA MARIA DA PENHA': '👮‍♀️',
+                'SEG CPE': '🚨'
+            };
+            return icons[unitName] || '🚔';
+        }
+
+        function renderTableRows(unitName) {
+            const tbody = document.getElementById(`tbody-${unitName.replace(/\s+/g, '-')}`);
+            tbody.innerHTML = '';
+
+            serviceData[unitName].forEach((row, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>
+                        <textarea class="editable" rows="2" 
+                                  onchange="updateData('${unitName}', ${index}, 'rawData', this.value)">${row.rawData}</textarea>
+                    </td>
+                    <td>
+                        <button class="delete-btn" onclick="deleteRow('${unitName}', ${index})">🗑️</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updateData(unitName, index, field, value) {
+            serviceData[unitName][index][field] = value;
+            updateStats();
+        }
+
+        // New function to update unit names
+        function updateUnitName(oldUnitName, newRawName) {
+            // Remove icon from the new name
+            const newUnitName = newRawName.replace(/[\uD800-\uDBFF\uDC00-\uDFFF].?\s*/g, '').trim();
+
+            if (newUnitName === oldUnitName) return;
+
+            if (serviceData[newUnitName]) {
+                alert(`A unidade "${newUnitName}" já existe. Por favor, escolha um nome diferente.`);
+                renderTables(); // Re-render to revert the input field
+                return;
+            }
+
+            // Create a new entry with the new name
+            serviceData[newUnitName] = serviceData[oldUnitName];
+            
+            // Update the 'unidade' field within each row to reflect the new unit name
+            serviceData[newUnitName].forEach(row => {
+                // This assumes 'unidade' was a field previously.
+                // With rawData, you'll need a parsing logic to update it
+                // For now, we'll just keep the rawData as is, as it's a single string.
+                // If you want to reflect the unit name change in rawData,
+                // you'd need a more sophisticated parsing/reconstruction of rawData.
+            });
+
+            // Delete the old entry
+            delete serviceData[oldUnitName];
+
+            // Update the unitClassMap if needed for the new name
+            if (unitClassMap[oldUnitName]) {
+                unitClassMap[newUnitName] = unitClassMap[oldUnitName];
+                delete unitClassMap[oldUnitName];
+            } else {
+                unitClassMap[newUnitName] = 'default'; // Assign a default class if no specific one existed
+            }
+
+            renderTables();
+        }
+
+        function addRow(unitName) {
+            const newRow = {
+                rawData: ''
+            };
+            serviceData[unitName].push(newRow);
+            renderTableRows(unitName);
+            updateStats();
+            
+            // Scroll para a nova linha
+            const tbody = document.getElementById(`tbody-${unitName.replace(/\s+/g, '-')}`);
+            const lastRow = tbody.lastElementChild;
+            if (lastRow) {
+                lastRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function deleteRow(unitName, index) {
+            if (confirm('Tem certeza que deseja excluir esta linha?')) {
+                serviceData[unitName].splice(index, 1);
+                renderTableRows(unitName);
+                updateStats();
+            }
+        }
+
+        function updateStats() {
+            const totalUnits = Object.keys(serviceData).length;
+            let totalVehicles = 0;
+            let totalPersonnel = 0;
+
+            Object.values(serviceData).forEach(unit => {
+                totalVehicles += unit.length;
+                unit.forEach(row => {
+                    // This is a simplified count based on the assumption that
+                    // each rawData entry represents at least one vehicle and one person.
+                    // If you need more precise counts, you would need to parse the rawData.
+                    if (row.rawData && row.rawData.trim() !== '') {
+                        totalPersonnel++; // Counting each rawData entry as one "person" for simplicity
+                    }
+                });
+            });
+
+            document.getElementById('totalUnits').textContent = totalUnits;
+            document.getElementById('totalVehicles').textContent = totalVehicles;
+            document.getElementById('totalPersonnel').textContent = totalPersonnel;
+        }
+
+        function saveData() {
+            const filename = document.getElementById('filename').value || `controle_servico_${new Date().toISOString().split('T')[0]}`;
+            const dataStr = JSON.stringify(serviceData, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = filename.endsWith('.json') ? filename : filename + '.json';
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+        }
+
+        function loadData() {
+            document.getElementById('fileInput').click();
+        }
+
+        function handleFileLoad(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        serviceData = data;
+                        renderTables();
+                        alert('Dados carregados com sucesso!');
+                    } catch (error) {
+                        alert('Erro ao carregar o arquivo. Verifique se é um arquivo JSON válido.');
+                    }
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        function exportToPDF() {
+            showLoading();
+            
+            setTimeout(() => {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({
+                    orientation: 'landscape',
+                    unit: 'mm',
+                    format: 'a4'
+                });
+
+                const filename = document.getElementById('filename').value || `controle_servico_${new Date().toISOString().split('T')[0]}`;
+                
+                let yPosition = 20;
+                
+                // Título
+                doc.setFontSize(20);
+                doc.setTextColor(44, 62, 80);
+                doc.text('FORMULÁRIO DE CONTROLE DE SERVIÇO', 148, yPosition, { align: 'center' });
+                yPosition += 15;
+                
+                // Data
+                doc.setFontSize(12);
+                doc.setTextColor(108, 117, 125);
+                doc.text(`Gerado em: ${new Date().toLocaleDateString('pt-BR')}`, 148, yPosition, { align: 'center' });
+                yPosition += 15;
+
+                Object.keys(serviceData).forEach(unitName => {
+                    if (yPosition > 160) {
+                        doc.addPage();
+                        yPosition = 20;
+                    }
+
+                    // Cabeçalho da unidade
+                    doc.setFontSize(16);
+                    doc.setTextColor(220, 53, 69);
+                    doc.text(`${getUnitIcon(unitName)} ${unitName}`, 20, yPosition);
+                    yPosition += 10;
+
+                    // Preparar dados da tabela
+                    const tableData = serviceData[unitName].map(row => [
+                        row.rawData // Only one column for raw data
+                    ]);
+
+                    // Adicionar tabela
+                    doc.autoTable({
+                        head: [['Dados da Linha']],
+                        body: tableData,
+                        startY: yPosition,
+                        styles: {
+                            fontSize: 8,
+                            cellPadding: 2,
+                        },
+                        headStyles: {
+                            fillColor: [52, 152, 219],
+                            textColor: [255, 255, 255],
+                            fontStyle: 'bold'
+                        },
+                        alternateRowStyles: {
+                            fillColor: [248, 249, 250]
+                        },
+                        margin: { left: 10, right: 10 }
+                    });
+
+                    yPosition = doc.lastAutoTable.finalY + 15;
+                });
+
+                doc.save(filename.endsWith('.pdf') ? filename : filename + '.pdf');
+                hideLoading();
+            }, 500);
+        }
+
+        function exportToExcel() {
+            showLoading();
+            
+            setTimeout(() => {
+                const wb = XLSX.utils.book_new();
+                const filename = document.getElementById('filename').value || `controle_servico_${new Date().toISOString().split('T')[0]}`;
+
+                Object.keys(serviceData).forEach(unitName => {
+                    const wsData = [
+                        ['Dados da Linha'] // Only one column header
+                    ];
+
+                    serviceData[unitName].forEach(row => {
+                        wsData.push([
+                            row.rawData
+                        ]);
+                    });
+
+                    const ws = XLSX.utils.aoa_to_sheet(wsData);
+                    
+                    // Ajustar largura das colunas
+                    const colWidths = [
+                        { wch: 100 } // Wider column for raw data
+                    ];
+                    ws['!cols'] = colWidths;
+
+                    XLSX.utils.book_append_sheet(wb, ws, unitName.substring(0, 31));
+                });
+
+                XLSX.writeFile(wb, filename.endsWith('.xlsx') ? filename : filename + '.xlsx');
+                hideLoading();
+            }, 500);
+        }
+
+        function clearAllData() {
+            if (confirm('Tem certeza que deseja limpar todos os dados? Esta ação não pode ser desfeita.')) {
+                Object.keys(serviceData).forEach(unitName => {
+                    serviceData[unitName] = [];
+                });
+                renderTables();
+            }
+        }
+
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', function() {
+            renderTables();
+            
+            // Definir nome padrão do arquivo
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('filename').value = `controle_servico_${today}`;
+        });
+
+        // Atalhos de teclado
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey) {
+                switch(e.key) {
+                    case 's':
+                        e.preventDefault();
+                        saveData();
+                        break;
+                    case 'o':
+                        e.preventDefault();
+                        loadData();
+                        break;
+                    case 'p':
+                        e.preventDefault();
+                        exportToPDF();
+                        break;
+                    case 'e':
+                        e.preventDefault();
+                        exportToExcel();
+                        break;
+                }
+            }
+        });
+
+        // Auto-save a cada 5 minutos
+        setInterval(() => {
+            const dataStr = JSON.stringify(serviceData);
+            sessionStorage.setItem('controle_servico_autosave', dataStr);
+        }, 300000);
+
+        // Carregar auto-save na inicialização
+        window.addEventListener('load', function() {
+            const autosaveData = sessionStorage.getItem('controle_servico_autosave');
+            if (autosaveData) {
+                try {
+                    const data = JSON.parse(autosaveData);
+                    if (Object.keys(data).length > 0) {
+                        if (confirm('Dados salvos automaticamente foram encontrados. Deseja carregá-los?')) {
+                            serviceData = data;
+                            renderTables();
+                        }
+                    }
+                } catch (error) {
+                    console.log('Erro ao carregar dados do auto-save:', error);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
